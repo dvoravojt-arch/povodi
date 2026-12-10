@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Povodí s AI · Homole</title>
+<meta name="description" content="Jak vznikla mapa POVODÍ 146 – Homole s pomocí AI: z PDF do vrstev, terén z vrstevnic, vlastní kontrolní nástroje, připomínky vyučujících a 21 verzí. Doprovodný web pro AI výzvu z Kartografie na PřF UK.">
+<meta property="og:title" content="Povodí s AI · Homole">
+<meta property="og:description" content="Kudy steče voda: interaktivní 3D terén, mapa rozložená na vrstvy a celý postup práce s AI.">
+<meta property="og:image" content="video/odtok_blender_nahled.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F4F2EC'/%3E%3Cpath d='M4 10c6 2 8 8 12 8s7-6 12-6' fill='none' stroke='%23E30613' stroke-width='2' stroke-dasharray='4 2' stroke-linecap='round'/%3E%3Cpath d='M6 26c4-4 8-3 11-6s6-3 10-3' fill='none' stroke='%230079BA' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+/* Layout: the same field-notebook look as maps 1 and 2; a chapter rail on the left, wide interactive panels. */
+:root{
+  --bg:#F4F2EC; --bg-hi:#F8F6F1; --ink:#171614; --muted:#6F6C63; --faint:#A9A59A; --hair:#DEDACE; --hair2:#EAE6DC;
+  --clay:#D97757; --clay-soft:#F5E3D9; --clay-ink:#B85A3B;
+  --water:#0079BA; --water-soft:#DCEDF7; --divide:#E30613; --green:#459852; --green-soft:#E3F1DD; --brown:#74401A;
+  --card:#FFFFFF; --dark:#1D1C1A; --dark2:#2F2D2A; --darkink:#ECE9E1; --darkmuted:#9C988D; --peach:#F0A585;
+  --serif: ui-serif, "New York", "Newsreader", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --shadow: 0 1px 2px rgba(40,32,20,.06), 0 8px 24px rgba(40,32,20,.07), 0 30px 60px rgba(40,32,20,.06);
+  --paper-shadow: 0 2px 4px rgba(40,32,20,.06), 0 18px 50px rgba(40,32,20,.10), 0 50px 100px rgba(40,32,20,.06);
+  --ease: cubic-bezier(.23,1,.32,1);
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:radial-gradient(1400px 900px at 50% 0%, var(--bg-hi) 0%, var(--bg) 60%) no-repeat, var(--bg);color:var(--ink);
+  font:400 17px/1.62 var(--sans);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+img,video{max-width:100%}
+a{color:var(--clay-ink);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--clay);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1280px;margin:0 auto}
+.kicker{font:500 13px/1.3 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.kicker b{color:var(--clay);font-weight:600}
+h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,7vw,96px);line-height:1.02;letter-spacing:-.025em}
+h2{font-size:clamp(32px,4vw,50px);line-height:1.08;letter-spacing:-.02em;margin-top:18px}
+h3{font-size:24px;line-height:1.15;letter-spacing:-.015em}
+p{margin:0}
+.lead{font-size:clamp(18px,1.9vw,21px);line-height:1.55;color:var(--muted);max-width:660px}
+.prose{display:grid;gap:16px;max-width:680px}
+.prose p{color:#3d3b36}
+code{font:500 .86em/1 var(--mono);background:var(--hair2);padding:.15em .4em;border-radius:5px}
+.hint{margin-top:12px;font:500 13px/1.5 var(--mono);color:var(--muted)}
+
+/* hero */
+header{padding-block:clamp(48px,8vw,88px) clamp(28px,4vw,40px)}
+header .grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end}
+@media (max-width:860px){header .grid{grid-template-columns:1fr}}
+header h1{margin-top:22px}
+header .lead{margin-top:22px}
+.btn{display:inline-flex;align-items:center;gap:12px;padding:13px 20px;border-radius:999px;font:500 14px/1.2 var(--mono);text-decoration:none;white-space:nowrap;border:0;cursor:pointer;transition:transform .35s var(--ease)}
+.btn:hover{transform:translateY(-1px)}
+.btn svg{width:17px;height:17px;flex:none}
+.btn.dark{background:var(--ink);color:#fff;box-shadow:0 10px 26px rgba(40,32,20,.18)}
+.btn.light{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.btn small{font-size:12px;color:var(--darkmuted)}
+.btn.light small{color:var(--muted)}
+.hero-actions{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.hero-video{margin-top:clamp(28px,4vw,48px);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);background:#bfc3c7;aspect-ratio:16/9;position:relative}
+.hero-video video{width:100%;height:100%;object-fit:cover;display:block}
+.hero-video .cap{position:absolute;left:16px;bottom:14px;font:500 13px/1.3 var(--mono);color:#fff;background:rgba(23,22,20,.62);padding:8px 12px;border-radius:999px}
+.facts{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--hair);margin-top:clamp(32px,5vw,52px)}
+.fact{padding:20px 16px 0 0}
+.fact .v{font:400 clamp(32px,3.6vw,46px)/1 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.fact .l{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.35}
+@media (max-width:760px){.facts{grid-template-columns:repeat(2,1fr)}}
+
+/* chapters */
+.layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:clamp(32px,5vw,64px);border-top:1px solid var(--hair);margin-top:clamp(40px,6vw,64px)}
+.rail{position:sticky;top:max(24px, env(safe-area-inset-top, 0px));align-self:start;padding-top:40px}
+.rail ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rail a{display:flex;gap:12px;padding:6px 0;color:var(--muted);text-decoration:none;font-size:14px;line-height:1.35;transition:color .3s}
+.rail a span{font:500 12px/1.6 var(--mono);color:var(--faint);min-width:20px}
+.rail a:hover,.rail a.on{color:var(--ink)}
+.rail a.on span{color:var(--clay)}
+.rail .dl{margin-top:20px;padding-top:16px;border-top:1px solid var(--hair);display:grid;gap:8px}
+.rail .dl a{color:var(--clay-ink);font:500 13px/1.4 var(--mono)}
+@media (max-width:1020px){.layout{grid-template-columns:minmax(0,1fr);gap:0}.rail{display:none}}
+.toc-m{display:none}
+@media (max-width:1020px){.toc-m{display:block;padding-block:28px 8px}.toc-m ol{margin:12px 0 0;padding-left:22px;columns:2;column-gap:28px;font-size:15px;line-height:1.9}.toc-m a{color:var(--ink);text-decoration:none}}
+@media (max-width:520px){.toc-m ol{columns:1}}
+main section{padding-block:clamp(48px,7vw,88px);border-bottom:1px solid var(--hair)}
+main section:last-child{border-bottom:0}
+.sec-head{display:grid;gap:4px;margin-bottom:26px}
+
+/* timeline */
+.tl{margin-top:34px;display:grid;grid-template-columns:repeat(5,1fr);border-top:2px solid var(--ink)}
+@media (max-width:900px){.tl{grid-template-columns:1fr 1fr}}
+.tl>div{padding:18px 16px 0 0;position:relative;min-width:0}
+.tl>div::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.tl>div.hot::before{background:var(--clay);border-color:var(--clay)}
+.tl .d{font:500 12px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+.tl h3{font-size:20px;margin-top:10px}
+.tl p{font-size:15px;color:var(--muted);margin-top:6px;line-height:1.5}
+
+/* figures + cards */
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:34px}
+@media (max-width:860px){.figs{grid-template-columns:1fr}}
+figure{margin:0;min-width:0}
+.paper{background:#fff;border-radius:6px;box-shadow:var(--paper-shadow);overflow:hidden}
+.paper img{display:block;width:100%;height:auto}
+figcaption{margin-top:12px;font-size:14px;line-height:1.5;color:var(--muted)}
+figcaption b{font:600 12px/1 var(--mono);letter-spacing:.06em;color:var(--ink);display:block;margin-bottom:6px}
+.callout{margin-top:26px;display:grid;grid-template-columns:auto 1fr;gap:16px;padding:20px 22px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);max-width:780px}
+.callout .tag{font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--clay-ink);background:var(--clay-soft);padding:7px 9px;border-radius:7px;align-self:start;white-space:nowrap}
+.callout p{font-size:16px;color:#3d3b36}
+@media (max-width:520px){.callout{grid-template-columns:1fr}.callout .tag{justify-self:start}}
+.ex{display:grid;gap:12px;margin-top:26px;max-width:860px}
+.ex .ask{background:var(--clay-soft);border-radius:22px 22px 6px 22px;padding:16px 20px;font-size:16px;line-height:1.5;max-width:720px}
+.ex .ans{background:var(--dark);color:var(--darkink);border-radius:16px;padding:16px 20px;font:400 14px/1.6 var(--mono);max-width:720px;justify-self:end;width:100%}
+.ex small{display:block;font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px}
+.ex .ask small{color:var(--clay-ink)} .ex .ans small{color:var(--darkmuted)}
+
+/* panels for interactives */
+.panel{margin-top:30px;background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.panel-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--hair2)}
+.chip{display:inline-flex;align-items:center;gap:8px;font:500 13px/1 var(--mono);padding:9px 13px;border-radius:999px;background:var(--bg);border:1px solid var(--hair);cursor:pointer;user-select:none;color:var(--ink)}
+.chip input{accent-color:var(--ink);margin:0}
+.chip i{width:14px;height:10px;border-radius:2px;display:inline-block}
+.chip.btnlike{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.btnlike.ghost{background:var(--bg);color:var(--ink);border-color:var(--hair)}
+.range{display:inline-flex;align-items:center;gap:10px;font:500 13px/1 var(--mono);color:var(--muted)}
+.range input{accent-color:var(--clay);width:130px}
+
+/* 3D */
+#teren{position:relative;height:min(72vh,680px);min-height:420px;background:linear-gradient(#e9ecef,#f6f4ef)}
+#teren canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#tip{position:absolute;pointer-events:none;background:rgba(23,22,20,.88);color:#fff;font:500 13px/1.4 var(--sans);padding:9px 12px;border-radius:10px;max-width:300px;transform:translate(14px,14px);opacity:0;transition:opacity .15s}
+#tip b{font-weight:600} #tip span{color:var(--darkmuted);font:500 12px/1.4 var(--mono);display:block;margin-top:3px}
+#teren .load{position:absolute;inset:0;display:grid;place-items:center;font:500 14px/1 var(--mono);color:var(--muted)}
+.readout{padding:14px 18px;border-top:1px solid var(--hair2);font-size:15px;color:var(--muted);min-height:52px}
+.readout b{color:var(--ink);font-weight:600}
+
+/* layered map */
+#vrstvy-mapa{background:#fff;position:relative}
+#vrstvy-mapa svg{width:100%;height:auto;display:block}
+#vrstvy-mapa [id^="povodi-"]{transition:opacity .25s;cursor:pointer}
+#vrstvy-mapa.hl [id^="povodi-"]{opacity:.35}
+#vrstvy-mapa.hl [id^="povodi-"].on{opacity:1}
+
+/* remarks */
+.remarks{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:0;align-items:start}
+@media (max-width:1000px){.remarks{grid-template-columns:1fr}}
+.pinmap{position:relative;background:#fff;align-self:start}
+.pinmap img{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--divide);color:#fff;font:600 13px/30px var(--mono);text-align:center;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;transition:transform .2s var(--ease)}
+.pin:hover,.pin.on{transform:translate(-50%,-50%) scale(1.18)}
+.area{position:absolute;border:2px dashed var(--divide);background:rgba(227,6,19,.06);border-radius:6px;cursor:pointer}
+.area.on{background:rgba(227,6,19,.16)}
+.area .pin{left:0;top:0}
+.rlist{border-left:1px solid var(--hair2);max-height:620px;overflow:auto}
+@media (max-width:1000px){.rlist{border-left:0;border-top:1px solid var(--hair2);max-height:none}}
+.ritem{padding:14px 18px;border-bottom:1px solid var(--hair2);cursor:pointer;display:grid;grid-template-columns:30px 1fr;gap:4px 12px}
+.ritem.on{background:var(--clay-soft)}
+.ritem .n{width:26px;height:26px;border-radius:50%;background:var(--divide);color:#fff;font:600 12px/26px var(--mono);text-align:center;grid-row:span 3}
+.ritem .k{font:600 12px/1.3 var(--mono);letter-spacing:.06em}
+.ritem .t{font-size:14px;color:var(--muted)}
+.ritem .s{font-size:14px;color:var(--green)}
+.ritem .s::before{content:"✓ "}
+
+/* compare */
+.cmp{position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-y;--pos:50%}
+.cmp .base{display:block;width:100%;height:auto}
+.cmp .top{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pos))}
+.cmp .top img{width:100%;height:100%;display:block}
+.cmp .handle{position:absolute;top:0;bottom:0;left:var(--pos);width:2px;margin-left:-1px;background:var(--clay);pointer-events:none}
+.cmp .knob{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--clay);display:grid;place-items:center;box-shadow:0 6px 18px rgba(185,90,59,.35)}
+.cmp .knob svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cmp .lab{position:absolute;top:12px;font:600 13px/1 var(--mono);padding:8px 12px;border-radius:999px;background:var(--ink);color:#fff;pointer-events:none}
+.cmp .lab.l{left:12px}.cmp .lab.r{right:12px;background:var(--clay)}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+
+/* versions */
+.scrub{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(22px,3vw,40px);margin-top:30px;align-items:start}
+@media (max-width:1060px){.scrub{grid-template-columns:1fr}}
+.stage{position:relative;aspect-ratio:297/210;background:#fff;border-radius:6px;box-shadow:var(--paper-shadow);overflow:hidden}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s var(--ease)}
+.stage img.on{opacity:1}
+.controls{display:flex;align-items:center;gap:14px;margin-top:20px}
+.controls button{all:unset;cursor:pointer;width:42px;height:42px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
+.controls button svg{width:14px;height:14px;fill:#fff}
+.controls input{flex:1;min-width:0;accent-color:var(--clay)}
+.vlist{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:10px}
+.vlist button{all:unset;cursor:pointer;text-align:center;font:600 11px/1 var(--mono);color:var(--faint);padding:8px 0;border-radius:6px}
+.vlist button[aria-pressed=true]{color:#fff;background:var(--ink)}
+.vlist button:focus-visible{outline:2px solid var(--clay)}
+.info .vb{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.info .vb b{font:600 15px/1 var(--mono);background:var(--ink);color:#fff;padding:9px 14px;border-radius:999px}
+.info .vb span{font:500 14px/1 var(--mono);color:var(--muted)}
+.info h3{margin-top:18px;font-size:27px}
+.info p{margin-top:10px;color:var(--muted);font-size:16px}
+.info .tag{display:inline-block;margin-top:14px;font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:7px 9px;border-radius:7px;background:var(--green-soft);color:#2f6a39}
+.info .tag.r{background:var(--clay-soft);color:var(--clay-ink)}
+
+/* tools grid */
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:30px}
+.tool{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:20px 20px 22px;min-width:0}
+.tool .f{font:500 12px/1.3 var(--mono);color:var(--muted)}
+.tool h3{font-size:22px;margin-top:10px}
+.tool p{font-size:15px;color:var(--muted);margin-top:8px;line-height:1.5}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 22px;margin-top:30px}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stats .v{font:400 clamp(38px,4.6vw,58px)/1 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stats .l{color:var(--muted);margin-top:8px;font-size:15px}
+
+.dlbox{margin-top:30px;background:var(--dark);border-radius:24px;padding:clamp(24px,4vw,40px);color:var(--darkink);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+@media (max-width:760px){.dlbox{grid-template-columns:1fr}}
+.dlbox h3{font-size:30px;color:var(--darkink)}
+.dlbox p{color:var(--darkmuted);margin-top:10px;font-size:15px;max-width:520px}
+.dlbox .acts{display:flex;flex-direction:column;gap:10px}
+.dlbox .btn{justify-content:space-between}
+.dlbox .btn.ghost{background:transparent;color:var(--darkink);border:1px solid #45423d}
+.dlbox .btn.ghost small{color:var(--darkmuted)}
+
+footer{padding-block:clamp(48px,8vw,88px) 64px;border-top:1px solid var(--hair)}
+footer .end{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(32px,6vw,80px)}
+@media (max-width:860px){footer .end{grid-template-columns:1fr}}
+footer dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:12px 24px;font-size:15px}
+footer dt{font:500 12px/1.9 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+footer dd{margin:0}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker"><b>●</b><span>Mapa 3 · Povodí</span><span>·</span><span>Kartografie · PřF UK · AI výzva</span></div>
+  <div class="grid">
+    <div>
+      <h1>Kudy steče voda.</h1>
+      <p class="lead">Třetí mapa z Kartografie: povodí a rozvodnice v okolí Homole u Českých Budějovic. Agent vytáhl z PDF vrstevnice a toky, postavil z nich terén a nechal po něm téct vodu. Tam, kde měl špatná data, jsem je opravoval ve vlastních editorech, které mi napsal.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn dark" href="mapy/mapa3_146_v21__list.pdf" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Mapa v21 <small>PDF</small></a>
+      <a class="btn light" href="prepis/prepis_ai_prompty_a_odpovedi.md" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Přepis promptů <small>.md</small></a>
+    </div>
+  </div>
+  <div class="hero-video">
+    <video src="video/odtok_blender.mp4" poster="video/odtok_blender_nahled.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Simulace odtoku v Blenderu: kapky dopadají na terén a stékají k tokům"></video>
+    <span class="cap">Blender · 2 809 kapek stéká po terénu z vrstevnic</span>
+  </div>
+  <div class="facts" aria-label="Projekt v číslech">
+    <div class="fact"><div class="v">21</div><div class="l">verzí mapového listu</div></div>
+    <div class="fact"><div class="v">16</div><div class="l">dní, 25. 11.–10. 12. 2026</div></div>
+    <div class="fact"><div class="v">31</div><div class="l">mých zpráv agentovi</div></div>
+    <div class="fact"><div class="v">800</div><div class="l">linií vrstevnic z PDF</div></div>
+    <div class="fact"><div class="v">5</div><div class="l">vlastních editorů a kontrol</div></div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="rail" aria-label="Kapitoly">
+    <ol id="rail">
+      <li><a href="#prehled"><span>00</span>Přehled</a></li>
+      <li><a href="#pdf"><span>01</span>Z PDF do vrstev</a></li>
+      <li><a href="#teren3d"><span>02</span>Terén ve 3D</a></li>
+      <li><a href="#nastroje"><span>03</span>Vlastní nástroje</a></li>
+      <li><a href="#vrstvy"><span>04</span>Mapa po vrstvách</a></li>
+      <li><a href="#vraceno"><span>05</span>Vráceno k opravě</a></li>
+      <li><a href="#verze"><span>06</span>Všech 21 verzí</a></li>
+      <li><a href="#blender"><span>07</span>Simulace v Blenderu</a></li>
+      <li><a href="#tisk"><span>08</span>Tisk</a></li>
+      <li><a href="#prepis"><span>09</span>Přepis ke stažení</a></li>
+    </ol>
+    <div class="dl"><a href="mapy/mapa3_146_v21__list.pdf" download>↓ mapa v21 .pdf</a><a href="prepis/prepis_ai_prompty_a_odpovedi.md" download>↓ přepis .md</a></div>
+  </nav>
+
+  <main>
+    <nav class="toc-m" aria-label="Obsah">
+      <div class="kicker"><b>●</b><span>Obsah</span></div>
+      <ol>
+        <li><a href="#prehled">Přehled</a></li><li><a href="#pdf">Z PDF do vrstev</a></li><li><a href="#teren3d">Terén ve 3D</a></li><li><a href="#nastroje">Vlastní nástroje</a></li><li><a href="#vrstvy">Mapa po vrstvách</a></li>
+        <li><a href="#vraceno">Vráceno k opravě</a></li><li><a href="#verze">Všech 21 verzí</a></li><li><a href="#blender">Simulace v Blenderu</a></li><li><a href="#tisk">Tisk</a></li><li><a href="#prepis">Přepis ke stažení</a></li>
+      </ol>
+    </nav>
+
+    <section id="prehled">
+      <div class="sec-head"><div class="kicker"><b>00</b><span>—</span><span>Přehled</span></div>
+      <h2>Úloha, kde se nedá nic odečíst z tabulky.</h2></div>
+      <div class="prose">
+        <p>Podkladem je výřez topografické mapy 1 : 25 000 v PDF. Z něj je potřeba vybrat toky delší než 2 cm, určit jejich absolutní řád až k Labi, vést rozvodnice po hřbetech kolmo na vrstevnice a vybarvit povodí. Na rozdíl od hypsometrie tu nejsou žádná čísla v tabulce: všechno je v obrázku a v terénu.</p>
+        <p>Proto se postup otočil. U první mapy psal agent skripty na přesná data. Tady musel data nejdřív vytěžit z PDF, a když byla špatně, dostal jsem od něj nástroje, ve kterých jsem je opravil sám.</p>
+      </div>
+      <div class="tl">
+        <div class="hot"><div class="d">25. 11.</div><h3>PDF do vrstev</h3><p>Vektorizace toků, vodních ploch a vrstevnic. Pět pracovních výřezů za dopoledne.</p></div>
+        <div><div class="d">26. 11.</div><h3>Křivkový model</h3><p>Toky tekly „do svahu“. Vznikl model podkladu a kontrola proti DMR5G.</p></div>
+        <div><div class="d">27. 11.</div><h3>Ruční vrstevnice</h3><p>Editor vrstevnic a spádovek. Moje úpravy jdou zpátky do výpočtu.</p></div>
+        <div><div class="d">29. 11.</div><h3>Povodí z terénu</h3><p>DEM z vrstevnic, povodí odtokem po spádnicích, varianta jen z DMR5G. Odevzdána v14.</p></div>
+        <div class="hot"><div class="d">6. 12.</div><h3>Vráceno k opravě</h3><p>Připomínky vyučujících přenesené do editoru. Sedm verzí za večer, až v21 pro tisk.</p></div>
+      </div>
+    </section>
+
+    <section id="pdf">
+      <div class="sec-head"><div class="kicker"><b>01</b><span>—</span><span>Z PDF do vrstev</span></div>
+      <h2>Největší chyby vznikaly už při převodu.</h2></div>
+      <div class="prose">
+        <p>Agent převedl PDF na pracovní SVG po vrstvách a vektorizoval toky, vodní plochy a vrstevnice. Ze 841 nalezených linií jich 41 byly ve skutečnosti silnice, které má mapa obtažené podobnou barvou. Vyřadil je podle černého lemu po obou stranách.</p>
+        <p>Pak jsem si všiml, že Dubský potok protíná vrstevnice 450 a 475, tedy teče do kopce. Chyba nebyla v hydrologii, ale ve vektorizaci. Agent proto postavil „křivkový model“ celého podkladu a porovnal ho s výškovým modelem DMR5G z Geoportálu ČÚZK.</p>
+      </div>
+      <div class="figs">
+        <figure><div class="paper"><img src="mapy/v1_kontext.webp" alt="První pracovní výřez: vektorizované toky a vrstevnice nad podkladem" loading="lazy" width="892" height="1121"></div>
+          <figcaption><b>v1 · 25. 11.</b>První pracovní výřez s kontextem okolí. Rozvodnice se musí počítat i za rámem, ve finále se ořízne.</figcaption></figure>
+        <figure><div class="paper"><img src="mapy/krivkovy_model_v2.webp" alt="Křivkový model podkladu s mřížkou pro kontrolu vrstevnic a toků" loading="lazy" width="1208" height="1600"></div>
+          <figcaption><b>křivkový model v2 · 26. 11.</b>Model podkladu, ve kterém jsem kontroloval, kde vrstevnice a toky nesedí.</figcaption></figure>
+      </div>
+      <div class="ex">
+        <div class="ask"><small>moje zadání · 26. 11.</small>Největší chyby se dopouštíme při převodu mezi původní pdf mapou a jejím svg, kdy některé části jsou chybně udělané. Když Dubský potok protíná vrstevnice 450 či 475, tak je to špatně.</div>
+      </div>
+    </section>
+
+    <section id="teren3d">
+      <div class="sec-head"><div class="kicker"><b>02</b><span>—</span><span>Terén ve 3D</span></div>
+      <h2>Klikni do terénu a uvidíš, kam steče voda.</h2></div>
+      <div class="prose"><p>Tohle je výškový model, ze kterého se počítala odevzdaná povodí: DEM v10 z vrstevnic, které jsem ručně zkontroloval po 5 m. Na povrchu jsou barvy povodí z mapy, modré toky a červené rozvodnice. Kapky stékají ve směru největšího spádu. Kdo pustí déšť, vidí, že se hřbety opravdu dělí přesně po rozvodnicích.</p></div>
+      <div class="panel">
+        <div class="panel-bar">
+          <button class="chip btnlike" id="dest" type="button">☔ Pustit déšť</button>
+          <button class="chip btnlike ghost" id="smaz" type="button">Smazat kapky</button>
+          <button class="chip btnlike ghost" id="pohled" type="button">Výchozí pohled</button>
+          <label class="range">převýšení <input type="range" id="prevyseni" min="1" max="6" step="0.5" value="3"> <span id="pv">3×</span></label>
+        </div>
+        <div id="teren"><div class="load" id="tload">Načítám terén…</div><div id="tip"></div></div>
+        <div class="readout" id="readout">Najeď myší na terén: ukáže se, do kterého povodí místo patří. Kliknutím pustíš kapky na jedno místo.</div>
+      </div>
+      <p class="hint">Táhni pro otočení, kolečkem nebo dvěma prsty přibliž. Výřez 4 × 4 km, mřížka 12,5 m.</p>
+    </section>
+
+    <section id="nastroje">
+      <div class="sec-head"><div class="kicker"><b>03</b><span>—</span><span>Vlastní nástroje</span></div>
+      <h2>Když data nesedí, potřebuju editor, ne další prompt.</h2></div>
+      <div class="prose"><p>Popsat slovy, kudy přesně má vést vrstevnice 432,5, nejde. Agent mi proto napsal pět malých webových aplikací. Otevřou se dvojklikem, pracuje se v nich myší a výsledek se exportuje jako JSON, který skripty načtou do další verze.</p></div>
+      <div class="tools">
+        <div class="tool"><div class="f">k4 · editor vrstevnic</div><h3>Vrstevnice po výškách</h3><p>Vždy jedna výška nad podkladem, návrh agenta a možnost ho kdekoli přetáhnout. K tomu vlastní spádovky.</p></div>
+        <div class="tool"><div class="f">k5 · editor povodí</div><h3>Opravy povodí</h3><p>Polygonem přeřadit kus plochy jinému povodí. Použité jen výjimečně.</p></div>
+        <div class="tool"><div class="f">k6 · připomínky</div><h3>Přenos připomínek</h3><p>Zkratky vyučujících z vrácené mapy jako body, čáry a oblasti přímo na listu.</p></div>
+        <div class="tool"><div class="f">k8 · všechny vrstevnice</div><h3>Po 5 m</h3><p>Všechny vrstevnice najednou, 25m jako kotvy, a přidání libovolné výšky.</p></div>
+        <div class="tool"><div class="f">k9 · kontrola povodí</div><h3>Hlavní kontrola</h3><p>Povodí, rozvodnice, spádnice k nejbližší nižší vrstevnici a nesoulady. Intenzita každé vrstvy na posuvníku.</p></div>
+      </div>
+      <div class="callout"><span class="tag">vyzkoušej</span><p>Kontrolní platforma k9 běží i tady na webu: <a href="platforma/kontrola_povodi.html" target="_blank" rel="noopener">otevřít platformu kontroly povodí</a> (2,4 MB, nejlépe na počítači). Úpravy se ukládají jen ve tvém prohlížeči.</p></div>
+    </section>
+
+    <section id="vrstvy">
+      <div class="sec-head"><div class="kicker"><b>04</b><span>—</span><span>Mapa po vrstvách</span></div>
+      <h2>Odevzdaná v21, rozložená na vrstvy.</h2></div>
+      <div class="prose"><p>Mapa je přímo SVG, které vygeneroval skript. Vrstvy jdou vypínat a po najetí na povodí se ukáže jeho řád a cesta vody až do Labe.</p></div>
+      <div class="panel">
+        <div class="panel-bar" id="vrstvy-ovl">
+          <label class="chip"><input type="checkbox" data-v="povodi" checked><i style="background:#6cb85e"></i>povodí</label>
+          <label class="chip"><input type="checkbox" data-v="rozvodnice" checked><i style="background:repeating-linear-gradient(90deg,#E30613 0 6px,transparent 6px 9px)"></i>rozvodnice</label>
+          <label class="chip"><input type="checkbox" data-v="toky" checked><i style="background:#0079BA"></i>toky</label>
+          <label class="chip"><input type="checkbox" data-v="vrstevnice" checked><i style="background:#74401A"></i>vrstevnice</label>
+          <label class="chip"><input type="checkbox" data-v="koty" checked><i style="background:#171614;width:10px"></i>kóty</label>
+        </div>
+        <div id="vrstvy-mapa"><div class="readout">Načítám mapu…</div></div>
+        <div class="readout" id="vrstvy-info">Najeď na povodí.</div>
+      </div>
+    </section>
+
+    <section id="vraceno">
+      <div class="sec-head"><div class="kicker"><b>05</b><span>—</span><span>Vráceno k opravě</span></div>
+      <h2>Devět připomínek, devět řešení.</h2></div>
+      <div class="prose"><p>Verzi v14 mi vyučující vrátili s poznámkami tužkou a se zkratkami jako K/Ú (doplnit kopec nebo údolí), ChP (chybný průběh rozvodnice) nebo LB (lépe barvy). Připomínky jsem přenesl do editoru k6 a agent je pak řešil jednu po druhé. Klikni na špendlík.</p></div>
+      <div class="panel">
+        <div class="remarks">
+          <div class="pinmap" id="pinmap"><img src="mapy/mapa3_146_v14__list.png" alt="Vrácená verze v14 mapy POVODÍ s vyznačenými místy připomínek" width="2923" height="2066"></div>
+          <div class="rlist" id="rlist"></div>
+        </div>
+      </div>
+      <h3 style="margin-top:56px">Před a po</h3>
+      <div class="panel">
+        <div class="cmp" id="cmp">
+          <img class="base" src="mapy/nahledy/v14.webp" alt="Verze v14 vrácená vyučujícími" draggable="false">
+          <div class="top"><img src="mapy/nahledy/v21.webp" alt="Verze v21 po opravách" draggable="false"></div>
+          <div class="handle"><div class="knob"><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></div></div>
+          <span class="lab l">v14 · vráceno</span><span class="lab r">v21 · po opravách</span>
+          <input type="range" id="cmpr" min="0" max="100" step="0.1" value="50" aria-label="Předěl mezi verzí v14 a v21">
+        </div>
+      </div>
+    </section>
+
+    <section id="verze">
+      <div class="sec-head"><div class="kicker"><b>06</b><span>—</span><span>Všech 21 verzí</span></div>
+      <h2>Od pracovního výřezu po tiskovou verzi.</h2></div>
+      <div class="scrub">
+        <div>
+          <div class="stage" id="stage"></div>
+          <div class="controls">
+            <button type="button" id="vplay" aria-label="Přehrát všechny verze"><svg viewBox="0 0 24 24" id="vplayi"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+            <input type="range" id="vr" min="0" max="20" step="1" value="0" aria-label="Verze mapy">
+          </div>
+          <div class="vlist" id="vlist"></div>
+        </div>
+        <div class="info" aria-live="polite">
+          <div class="vb"><b id="vname">v1</b><span id="vdate"></span></div>
+          <h3 id="vtitle"></h3>
+          <p id="vtext"></p>
+          <span class="tag" id="vtag"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="blender">
+      <div class="sec-head"><div class="kicker"><b>07</b><span>—</span><span>Simulace v Blenderu</span></div>
+      <h2>Boční pokus: nechat vodu opravdu téct.</h2></div>
+      <div class="prose">
+        <p>Mimo hlavní mapu vznikl experiment. Z vrstevnic se dopočítaly výšky každé linie, z nich výškový model a na něj v Blenderu dopadlo 2 809 kapek, které stékají po spádnici. Stopy kapek se pak daly porovnat s toky, které jsem digitalizoval z mapy.</p>
+        <p>Výšky linií nejsou v PDF zapsané. Agent je „spočítal“: sousední vrstevnice se liší o 5 m, hlavní jsou násobky 25 m, po proudu nesmí výška stoupat. Optimalizace pak našla nejpravděpodobnější výšku každé z 800 linií i s mírou jistoty.</p>
+      </div>
+      <div class="figs">
+        <figure><div class="paper"><img src="video/render_shora_akumulace.webp" alt="Pohled shora: akumulace odtoku z výškového modelu porovnaná s digitalizovanými toky" loading="lazy" width="1600" height="1600"></div>
+          <figcaption><b>akumulace vs. toky</b>Kudy se na výškovém modelu sbírá voda, proti tokům z mapy.</figcaption></figure>
+        <figure><div class="paper"><img src="video/render_povodi_kapky.webp" alt="Perspektiva terénu s povodími a kapkami" loading="lazy" width="1600" height="1000"></div>
+          <figcaption><b>povodí a kapky</b>Digitalizovaná povodí podle řádu a kapky, které v nich končí.</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="tisk">
+      <div class="sec-head"><div class="kicker"><b>08</b><span>—</span><span>Tisk</span></div>
+      <h2>Na obrazovce dobře, na papíře bílé škvíry.</h2></div>
+      <div class="prose">
+        <p>Po zkušebním tisku na barevné laserové tiskárně byly podél vrstevnic vidět bílé proužky. Tiskárna pod hnědou čarou vyřízla zelenou a barvy nesesadila přesně. Agent proto vyrobil tiskovou verzi v CMYK s takzvaným trappingem: hnědá vrstevnice má tolik žluté, kolik má zelená pod ní, takže při posunu nevznikne mezera.</p>
+        <p>Kvůli tisku jsou i vrstevnice silnější (0,21 a 0,34 mm) a stupnice zelených povodí má mezi sousedními řády rozdíl jasu aspoň 11 jednotek L*.</p>
+      </div>
+      <div class="callout"><span class="tag">ke stažení</span><p><a href="mapy/mapa3_146_v21__list.pdf" download>Mapa v21 (PDF, RGB)</a> · <a href="mapy/mapa3_146_v21__list_tisk_cmyk.pdf" download>tisková verze v CMYK</a> · <a href="mapy/mapa3_146_v21__list.svg" download>SVG</a></p></div>
+    </section>
+
+    <section id="prepis">
+      <div class="sec-head"><div class="kicker"><b>09</b><span>—</span><span>Přepis ke stažení</span></div>
+      <h2>Celý dialog, aby šel zopakovat.</h2></div>
+      <div class="stats">
+        <div><div class="v">31</div><div class="l">mých zpráv</div></div>
+        <div><div class="v">106</div><div class="l">textových odpovědí AI</div></div>
+        <div><div class="v">2</div><div class="l">sezení Claude Code</div></div>
+      </div>
+      <div class="dlbox">
+        <div><h3>Prompty a odpovědi</h3><p>Všechny moje zprávy a odpovědi AI v časovém pořadí. Úplná verze navíc obsahuje příkazy a úpravy souborů. Model Claude Opus 5.5 v Claude Code.</p></div>
+        <div class="acts">
+          <a class="btn light" href="prepis/prepis_ai_prompty_a_odpovedi.md" download><span>↓ Prompty a odpovědi</span><small>110 kB</small></a>
+          <a class="btn ghost" href="prepis/prepis_ai_vcetne_nastroju.md" download><span>↓ Včetně nástrojů</span><small>1,5 MB</small></a>
+          <a class="btn ghost" href="prepis/CLAUDE.md" download><span>↓ CLAUDE.md</span><small>pravidla agenta</small></a>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="end">
+    <div>
+      <div class="kicker"><b>●</b><span>Výsledek · verze v21</span></div>
+      <h2>Rozvodnice spočítal terén. Terén opravil člověk.</h2>
+    </div>
+    <dl>
+      <dt>Autor</dt><dd>Vojtěch Dvořák · Praha 2026</dd>
+      <dt>Mapa</dt><dd>POVODÍ, 146 – Homole, A4, 1 : 25 000</dd>
+      <dt>Agent</dt><dd>Claude Code, model Opus 5.5</dd>
+      <dt>Data</dt><dd>ZTM 25 v PDF, kontrola DMR5G a ZABAGED (ČÚZK)</dd>
+      <dt>Další mapy</dt><dd><a href="https://dvoravojt-arch.github.io/Hypsometrie/">Hypsometrie s AI</a></dd>
+    </dl>
+  </div>
+</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ───────── 3D terrain with rain ─────────
+(async function teren() {
+  const box = document.getElementById('teren'), tip = document.getElementById('tip'), out = document.getElementById('readout');
+  if (!window.THREE) { document.getElementById('tload').textContent = 'Terén se nenačetl (chybí připojení k CDN).'; return; }
+  const [info, hb, pb] = await Promise.all([
+    fetch('teren/info.json').then(r => r.json()),
+    fetch('teren/vyska.u16').then(r => r.arrayBuffer()),
+    fetch('teren/povodi.u8').then(r => r.arrayBuffer())]);
+  const n = info.n, Hm = new Float32Array(n * n), U = new Uint16Array(hb), P = new Uint8Array(pb);
+  for (let i = 0; i < n * n; i++) Hm[i] = 390 + U[i] / 100;
+  const SIZE = 160, cell = SIZE / (n - 1), mmPerM = 1 / 25;           // 1 mm = 25 m
+  let ex = 3;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0); renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio)); box.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(40, 1, 1, 2000);
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement);
+  ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.47; ctl.minDistance = 40; ctl.maxDistance = 420;
+  const home = () => { cam.position.set(30, 185, 215); ctl.target.set(0, 4, 6); ctl.update(); };
+  home();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8578, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-120, 160, -60); scene.add(sun);
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE, n - 1, n - 1); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const zOf = (h) => (h - info.zmin) * mmPerM * ex;
+  const setHeights = () => { for (let i = 0; i < n * n; i++) pos.setY(i, zOf(Hm[i])); pos.needsUpdate = true; geo.computeVertexNormals(); };
+  setHeights();
+  const tex = new THREE.TextureLoader().load('teren/textura.jpg', () => document.getElementById('tload').remove());
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.encoding = THREE.sRGBEncoding;
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 }));
+  scene.add(mesh);
+  // a thin plinth so the block reads as a model
+  const ped = new THREE.Mesh(new THREE.BoxGeometry(SIZE, 2, SIZE), new THREE.MeshStandardMaterial({ color: 0xdedace }));
+  ped.position.y = -1.01; scene.add(ped);
+
+  // ── drops ──
+  const MAXD = 4000, TRAIL = 60;
+  const dpos = new Float32Array(MAXD * 3), dgeo = new THREE.BufferGeometry();
+  dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3)); dgeo.setDrawRange(0, 0);
+  const dots = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0x0a4fd6, size: 1.6, sizeAttenuation: true }));
+  scene.add(dots);
+  const tpos = new Float32Array(MAXD * TRAIL * 6), tgeo = new THREE.BufferGeometry();
+  tgeo.setAttribute('position', new THREE.BufferAttribute(tpos, 3)); tgeo.setDrawRange(0, 0);
+  const trails = new THREE.LineSegments(tgeo, new THREE.LineBasicMaterial({ color: 0x2f86e8, transparent: true, opacity: 0.55 }));
+  scene.add(trails);
+  let drops = [], nseg = 0;
+  const hAt = (c, r) => { c = Math.max(0, Math.min(n - 1.001, c)); r = Math.max(0, Math.min(n - 1.001, r));
+    const c0 = Math.floor(c), r0 = Math.floor(r), fc = c - c0, fr = r - r0, i = r0 * n + c0;
+    return Hm[i] * (1 - fc) * (1 - fr) + Hm[i + 1] * fc * (1 - fr) + Hm[i + n] * (1 - fc) * fr + Hm[i + n + 1] * fc * fr; };
+  const toXYZ = (c, r) => [-SIZE / 2 + c * cell, zOf(hAt(c, r)) + 0.35, -SIZE / 2 + r * cell];
+  const basinAt = (c, r) => P[Math.round(Math.max(0, Math.min(n - 1, r))) * n + Math.round(Math.max(0, Math.min(n - 1, c)))];
+  function spawn(c, r) { if (drops.length < MAXD) drops.push({ c, r, steps: 0, alive: true, start: basinAt(c, r) }); }
+  function step() {
+    let moved = false;
+    for (const d of drops) {
+      if (!d.alive) continue;
+      const e = 0.5, gx = (hAt(d.c + e, d.r) - hAt(d.c - e, d.r)) / (2 * e), gy = (hAt(d.c, d.r + e) - hAt(d.c, d.r - e)) / (2 * e);
+      const g = Math.hypot(gx, gy);
+      let nc, nr;
+      if (g > 1e-3) { const s = 0.7; nc = d.c - gx / g * s; nr = d.r - gy / g * s; }
+      else {  // flat: go to the lowest neighbour (D8)
+        let best = hAt(d.c, d.r), bc = null, br = null;
+        for (const [dc, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) { const h = hAt(d.c + dc, d.r + dr); if (h < best - 1e-4) { best = h; bc = d.c + dc; br = d.r + dr; } }
+        if (bc === null) { d.alive = false; continue; } nc = bc; nr = br;
+      }
+      if (nc < 0 || nr < 0 || nc > n - 1 || nr > n - 1 || ++d.steps > 900) { d.alive = false; continue; }
+      if (nseg < MAXD * TRAIL) { const a = toXYZ(d.c, d.r), b = toXYZ(nc, nr); tpos.set([...a, ...b], nseg * 6); nseg++; }
+      d.c = nc; d.r = nr; moved = true;
+    }
+    return moved;
+  }
+  function syncDrops() {
+    let k = 0; for (const d of drops) { const p = toXYZ(d.c, d.r); dpos[k * 3] = p[0]; dpos[k * 3 + 1] = p[1]; dpos[k * 3 + 2] = p[2]; k++; }
+    dgeo.setDrawRange(0, k); dgeo.attributes.position.needsUpdate = true;
+    tgeo.setDrawRange(0, nseg * 2); tgeo.attributes.position.needsUpdate = true;
+  }
+  function clearDrops() { drops = []; nseg = 0; syncDrops(); }
+
+  const resize = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(box); resize();
+  const ray = new THREE.Raycaster(), m = new THREE.Vector2();
+  const pick = (ev) => { const r = renderer.domElement.getBoundingClientRect(); m.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(m, cam); const hit = ray.intersectObject(mesh)[0]; if (!hit) return null;
+    return { c: (hit.point.x + SIZE / 2) / cell, r: (hit.point.z + SIZE / 2) / cell, x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+  const describe = (c, r) => { const b = info.povodi[basinAt(c, r)]; const h = hAt(c, r);
+    return b ? { html: `<b>${b.nazev}</b> · ${roman(b.rad)}. řád<span>${Math.round(h)} m n. m. · ${b.posloupnost}</span>`, b, h } : null; };
+  const roman = (k) => ['', 'I', 'II', 'III', 'IV', 'V'][k] || k;
+  renderer.domElement.addEventListener('pointermove', (ev) => { const p = pick(ev); if (!p) { tip.style.opacity = 0; return; }
+    const d = describe(p.c, p.r); if (!d) return; tip.innerHTML = d.html; tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.style.opacity = 1; });
+  renderer.domElement.addEventListener('pointerleave', () => tip.style.opacity = 0);
+  let down = null;
+  renderer.domElement.addEventListener('pointerdown', (ev) => down = [ev.clientX, ev.clientY]);
+  renderer.domElement.addEventListener('pointerup', (ev) => {
+    if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 5) return;
+    const p = pick(ev); if (!p) return;
+    for (let i = 0; i < 40; i++) spawn(p.c + (Math.random() - .5) * 3, p.r + (Math.random() - .5) * 3);
+    const d = describe(p.c, p.r);
+    if (d) out.innerHTML = `Kapky dopadly do povodí <b>${d.b.nazev}</b> (${roman(d.b.rad)}. řád, ${Math.round(d.h)} m n. m.). Voda odtud teče: ${d.b.posloupnost}.`;
+  });
+  document.getElementById('dest').addEventListener('click', () => { for (let i = 0; i < 900; i++) spawn(Math.random() * (n - 1), Math.random() * (n - 1));
+    out.innerHTML = 'Prší na celý výřez. Sleduj, jak se kapky rozdělí na hřbetech: to jsou rozvodnice.'; });
+  document.getElementById('smaz').addEventListener('click', clearDrops);
+  document.getElementById('pohled').addEventListener('click', home);
+  const pr = document.getElementById('prevyseni');
+  pr.addEventListener('input', () => { ex = +pr.value; document.getElementById('pv').textContent = ex + '×'; setHeights();
+    // rebuild trails at the new exaggeration
+    nseg = 0; for (const d of drops) d.steps = d.steps; syncDrops(); });
+  let visible = true;
+  new IntersectionObserver(es => visible = es[0].isIntersecting).observe(box);
+  (function loop() { requestAnimationFrame(loop); if (!visible) return; if (drops.length) { step(); step(); syncDrops(); } ctl.update(); renderer.render(scene, cam); })();
+})();
+
+// ───────── layered map (inline SVG v21) ─────────
+(async function vrstvy() {
+  const host = document.getElementById('vrstvy-mapa'), infoEl = document.getElementById('vrstvy-info');
+  const [svgText, info] = await Promise.all([fetch('mapy/mapa3_146_v21__list.svg').then(r => r.text()), fetch('teren/info.json').then(r => r.json())]);
+  host.innerHTML = svgText;
+  const svg = host.querySelector('svg'); svg.removeAttribute('width'); svg.removeAttribute('height');
+  const byId = {}; Object.values(info.povodi).forEach(b => byId[b.id] = b);
+  const groups = {
+    povodi: '[id^="povodi-"]', rozvodnice: '[id^="rozvodnice-"]', toky: '[id^="tok-"], [id^="sipka"]',
+    vrstevnice: '[id^="vrstevnice-"], [id^="spadovka"]', koty: '[id^="kota"]' };
+  document.querySelectorAll('#vrstvy-ovl input').forEach(inp => inp.addEventListener('change', () => {
+    svg.querySelectorAll(groups[inp.dataset.v]).forEach(g => g.style.display = inp.checked ? '' : 'none'); }));
+  const roman = (k) => ['', 'I', 'II', 'III', 'IV', 'V'][k] || k;
+  svg.querySelectorAll('[id^="povodi-"]').forEach(g => {
+    const key = g.id.replace(/^povodi-/, '').replace(/-rad\d+$/, ''), b = byId[key];
+    g.addEventListener('pointerenter', () => { host.classList.add('hl'); g.classList.add('on');
+      infoEl.innerHTML = b ? `<b>${b.nazev}</b> · povodí ${roman(b.rad)}. řádu · ${b.podil_pct != null ? b.podil_pct.toLocaleString('cs-CZ') + ' % výřezu · ' : ''}${b.posloupnost}` : g.id; });
+    g.addEventListener('pointerleave', () => { host.classList.remove('hl'); g.classList.remove('on'); });
+  });
+})();
+
+// ───────── teacher remarks on v14 ─────────
+(async function pripominky() {
+  const d = await fetch('data/pripominky_vyucujicich.json').then(r => r.json());
+  const fix = {1:'Spádovka podle mého zákresu, mířící vlevo nahoru (v16).',2:'Povodí znovu z výškového modelu podle mnou opravených vrstevnic, zkontrolovány všechny rozvodnice (v16 → v21).',3:'Doplněna spádovka u vrstevnice 475.',4:'Spádovka u 425, podtitul „146 – Homole“ posunutý výš.',5:'Bloky pravého sloupce rovnoměrně rozložené, doplňující informace níž.',6:'Tiráž zmenšená na 3,6 mm.',7:'Nožička „1“ přesně nad koncovou ryskou měřítka, posun o čtvrtinu šířky číslice.',8:'Nová stupnice zelené s barvou mezi III. a IV. řádem, kontrastnější kvůli tisku.',9:'Písmo měřítka zmenšené na 3,2 mm.'};
+  const map = document.getElementById('pinmap'), list = document.getElementById('rlist');
+  const pct = ([x, y]) => [x / 297 * 100, y / 210 * 100];
+  const els = [];
+  d.polozky.forEach(p => {
+    let mark;
+    if (p.typ === 'oblast' && p.list_mm.length >= 2) {
+      const [a, b] = p.list_mm.map(pct); mark = document.createElement('div'); mark.className = 'area';
+      Object.assign(mark.style, { left: Math.min(a[0], b[0]) + '%', top: Math.min(a[1], b[1]) + '%', width: Math.abs(a[0] - b[0]) + '%', height: Math.abs(a[1] - b[1]) + '%' });
+      const pin = document.createElement('div'); pin.className = 'pin'; pin.textContent = p.c; mark.appendChild(pin);
+    } else { const [x, y] = pct(p.list_mm[0]); mark = document.createElement('div'); mark.className = 'pin'; mark.textContent = p.c; Object.assign(mark.style, { left: x + '%', top: y + '%' }); }
+    mark.tabIndex = 0; mark.setAttribute('role', 'button'); mark.setAttribute('aria-label', 'Připomínka ' + p.c);
+    map.appendChild(mark);
+    const it = document.createElement('div'); it.className = 'ritem';
+    const kod = p.kod === '?' ? 'poznámka' : p.kod;
+    it.innerHTML = `<span class="n">${p.c}</span><span class="k">${kod}${d.klic[p.kod] && p.kod !== '?' ? ' · ' + d.klic[p.kod] : ''}</span><span class="t">${p.poznamka || (p.misto || '')}</span><span class="s">${fix[p.c] || 'vyřešeno'}</span>`;
+    list.appendChild(it);
+    const on = () => { els.forEach(e => { e[0].classList.remove('on'); e[1].classList.remove('on'); }); mark.classList.add('on'); it.classList.add('on'); };
+    mark.addEventListener('click', () => { on(); it.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+    mark.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); on(); } });
+    it.addEventListener('click', on);
+    els.push([mark, it]);
+  });
+})();
+
+// ───────── before / after ─────────
+(() => { const c = document.getElementById('cmp'), r = document.getElementById('cmpr'); const s = () => c.style.setProperty('--pos', r.value + '%'); r.addEventListener('input', s); s(); })();
+
+// ───────── 21 versions ─────────
+const V = [
+  ['25. 11.','První převod','Pracovní výřez z prvního převodu PDF do vrstev: toky, vodní plochy a vrstevnice.'],
+  ['25. 11.','Pracovní výřez','Další pracovní výřez z prvního dopoledne.'],
+  ['25. 11.','Pracovní výřez','Další pracovní výřez z prvního dopoledne.'],
+  ['25. 11.','Pracovní výřez','Další pracovní výřez z prvního dopoledne.'],
+  ['25. 11.','Chybějící toky','Doplněné slabší toky a opravená hlavní větev, kterou agent určil špatně.'],
+  ['26. 11.','První celý list','Kompozice podle prezentace ze cvičení: legenda, textové pole s řádovostí, měřítko.'],
+  ['26. 11.','Po křivkovém modelu','Vrstevnice spojité a podle pravidel. „Povodí jsou velmi dobře udělaná.“'],
+  ['27. 11.','Ústí v soutoku','Povodí přítoků končí přesně v místě soutoku.'],
+  ['27. 11.','Moje vrstevnice','Vrstevnice upravené v editoru a vlastní spádovky.'],
+  ['27. 11.','Z exportu editoru','Další verze přímo z mého JSON exportu.'],
+  ['29. 11.','Styky tří povodí','Plochy přesně vyplňují místa, kde se potkávají tři povodí. Posunuté popisy toků.'],
+  ['29. 11.','Jedna kóta','Na vrstevnici 425 zůstala jen jedna kóta, předělaná rozvodnice ve tvaru „S“.'],
+  ['29. 11.','Opravy povodí','Opravy z editoru povodí. Vedle vznikla varianta jen z DMR5G.'],
+  ['29. 11.','Odevzdaná verze','Po zkušebním tisku o čtvrtinu tučnější vrstevnice. Tuhle verzi mi vyučující vrátili.'],
+  ['6. 12.','Po vrácení','První verze po vrácení mapy, spolu s editorem připomínek.'],
+  ['6. 12.','Nový terén','Všechny vrstevnice po 5 m ode mě, z nich DEM v10 a povodí v16.'],
+  ['6. 12.','Po kontrole k9','Revize v kontrolní platformě, podtitul výš.'],
+  ['6. 12.','Čitelnost Vltavy','Popisy toků 3,0 mm, stejná barva toků i popisů, varianty k porovnání.'],
+  ['6. 12.','Doladění','Odstín toků mezi původním a tmavým, „1 km“ přesně mezi předchozími polohami.'],
+  ['6. 12.','Kvůli tisku','Kontrastnější zelené, silnější vrstevnice, legenda jen „vrstevnice po 25 m“.'],
+  ['6. 12.','Tisková verze','Světlejší II. řád a CMYK verze s trappingem pro laserovou tiskárnu.']];
+(() => {
+  const st = document.getElementById('stage'), r = document.getElementById('vr'), list = document.getElementById('vlist'), $ = id => document.getElementById(id);
+  const imgs = V.map((v, i) => { const im = new Image(); im.alt = 'Mapa POVODÍ, verze v' + (i + 1); im.dataset.src = 'mapy/nahledy/v' + String(i + 1).padStart(2, '0') + '.webp'; if (!i) im.src = im.dataset.src; st.appendChild(im); return im; });
+  const btns = V.map((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'v' + (i + 1); b.addEventListener('click', () => { stop(); r.value = i; show(i); }); list.appendChild(b); return b; });
+  let loaded = false; const all = () => { if (!loaded) { loaded = true; imgs.forEach(im => { if (!im.src) im.src = im.dataset.src; }); } };
+  function show(i) { i = +i; all(); imgs.forEach((im, k) => im.classList.toggle('on', k === i)); btns.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    const v = V[i]; $('vname').textContent = 'v' + (i + 1); $('vdate').textContent = v[0] + ' 2026'; $('vtitle').textContent = v[1]; $('vtext').textContent = v[2];
+    const tag = $('vtag'); tag.className = 'tag' + (i === 13 ? ' r' : ''); tag.textContent = i < 5 ? 'pracovní výřez' : i === 13 ? 'vráceno k opravě' : i === 20 ? 'odevzdáno znovu' : 'celý list'; }
+  r.addEventListener('input', () => { stop(); show(r.value); });
+  let t = null; const icon = $('vplayi'), PLAY = '<path d="M7 4.5v15l13-7.5z"/>', PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+  function stop() { if (t) { clearInterval(t); t = null; icon.innerHTML = PLAY; } }
+  $('vplay').addEventListener('click', () => { if (t) return stop(); all(); if (+r.value >= 20) { r.value = 0; show(0); } icon.innerHTML = PAUSE;
+    t = setInterval(() => { const k = +r.value + 1; if (k > 20) return stop(); r.value = k; show(k); }, 1100); });
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { all(); io.disconnect(); } }, { rootMargin: '600px' }); io.observe(st); }
+  show(0);
+})();
+
+// ───────── chapter rail ─────────
+(() => { const links = [...document.querySelectorAll('#rail a')]; if (!('IntersectionObserver' in window)) return;
+  const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { links.forEach(a => a.classList.remove('on')); map.get(e.target.id)?.classList.add('on'); } }), { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll('main section[id]').forEach(s => io.observe(s)); })();
+</script>
+</body>
+</html>

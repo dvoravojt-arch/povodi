@@ -1,0 +1,124 @@
+{
+ "n": 321,
+ "krok_m": 12.5,
+ "krok_mm": 0.5,
+ "zmin": 401.0,
+ "zmax": 528.0,
+ "kodovani": "h = 390 + u16/100",
+ "povodi": {
+  "1": {
+   "id": "dubensky",
+   "nazev": "Dubenský potok",
+   "rad": 4,
+   "posloupnost": "Dubenský potok > Dehtářský potok > Vltava > Labe",
+   "podil_pct": 0.52,
+   "barva": "#a3d690"
+  },
+  "2": {
+   "id": "dubsky",
+   "nazev": "Dubský potok",
+   "rad": 4,
+   "posloupnost": "Dubský potok > Homolský potok > Vltava > Labe",
+   "podil_pct": 12.62,
+   "barva": "#a3d690"
+  },
+  "3": {
+   "id": "dvorackova",
+   "nazev": "Dvořáčkova strouha",
+   "rad": 4,
+   "posloupnost": "Dvořáčkova strouha > Němá strouha > Vltava > Labe",
+   "podil_pct": 0.35,
+   "barva": "#a3d690"
+  },
+  "4": {
+   "id": "homolsky",
+   "nazev": "Homolský potok",
+   "rad": 3,
+   "posloupnost": "Homolský potok > Vltava > Labe",
+   "podil_pct": 31.12,
+   "barva": "#6cb85e"
+  },
+  "5": {
+   "id": "hp_sz",
+   "nazev": "bezejmenný (SZ přítok Závratského ryb.)",
+   "rad": 4,
+   "posloupnost": "bezejmenný (SZ přítok Závratského ryb.) > Homolský potok > Vltava > Labe",
+   "podil_pct": 4.83,
+   "barva": "#a3d690"
+  },
+  "6": {
+   "id": "prikop_letiste",
+   "nazev": "bezejmenný potok (příkop S od letiště)",
+   "rad": 3,
+   "posloupnost": "bezejmenný potok (příkop S od letiště) > Vltava > Labe",
+   "podil_pct": 2.21,
+   "barva": "#6cb85e"
+  },
+  "7": {
+   "id": "t_borsov_s",
+   "nazev": "bezejmenný (od železnice)",
+   "rad": 4,
+   "posloupnost": "bezejmenný (od železnice) > Homolský potok > Vltava > Labe",
+   "podil_pct": 3.53,
+   "barva": "#a3d690"
+  },
+  "8": {
+   "id": "t_brezi_s",
+   "nazev": "bezejmenný (J od Báby)",
+   "rad": 3,
+   "posloupnost": "bezejmenný (J od Báby) > Vltava > Labe",
+   "podil_pct": 4.07,
+   "barva": "#6cb85e"
+  },
+  "9": {
+   "id": "t_korosky",
+   "nazev": "bezejmenný (Koroseky)",
+   "rad": 5,
+   "posloupnost": "bezejmenný (Koroseky) > Dubský potok > Homolský potok > Vltava > Labe",
+   "podil_pct": 6.48,
+   "barva": "#d3eec7"
+  },
+  "10": {
+   "id": "t_letiste",
+   "nazev": "bezejmenný (od letiště)",
+   "rad": 4,
+   "posloupnost": "bezejmenný (od letiště) > Homolský potok > Vltava > Labe",
+   "podil_pct": 7.54,
+   "barva": "#a3d690"
+  },
+  "11": {
+   "id": "t_letiste_s",
+   "nazev": "bezejmenný (S větev od letiště)",
+   "rad": 5,
+   "posloupnost": "bezejmenný (S větev od letiště) > bezejmenný (od letiště) > Homolský potok > Vltava > Labe",
+   "podil_pct": 6.28,
+   "barva": "#d3eec7"
+  },
+  "12": {
+   "id": "t_zavraty_j",
+   "nazev": "bezejmenný (J od Závrat)",
+   "rad": 4,
+   "posloupnost": "bezejmenný (J od Závrat) > Homolský potok > Vltava > Labe",
+   "podil_pct": 6.81,
+   "barva": "#a3d690"
+  },
+  "13": {
+   "id": "vltava",
+   "nazev": "Vltava",
+   "rad": 2,
+   "posloupnost": "Vltava > Labe",
+   "podil_pct": 5.39,
+   "barva": "#459852"
+  },
+  "14": {
+   "id": "vrabecsky",
+   "nazev": "Vrábečský potok",
+   "rad": 3,
+   "posloupnost": "Vrábečský potok > Vltava > Labe",
+   "podil_pct": 8.24,
+   "barva": "#6cb85e"
+  }
+ },
+ "dem": "DEM v10 (vrstevnice upravené uživatelem po 5 m + kóty + profily toků)",
+ "povodi_verze": "v16"
+}

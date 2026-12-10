@@ -1,0 +1,244 @@
+{
+ "popis": "Připomínky vyučujících k vrácenému listu POVODÍ 146 (platforma v2)",
+ "podklad_list": "v14",
+ "souradnice": "mm listu A4 (0,0 = levý horní roh, y dolů); mapa_mm = list_mm − 25 (mapové pole 25–185)",
+ "klic": {
+  "DIOŘ": "doplňující informace o řádovosti",
+  "DS": "delší segmenty u čárkovaných linií (v legendě i v mapě)",
+  "HŠ": "hotová šifrovačka – DIOŘ nepřehledné, přepsat přehledněji",
+  "Ch": "chybně řád povodí nebo vodního toku (v mapovém poli)",
+  "ChP": "chybně průběh rozvodnice (označena jen 1. chyba → zkontrolovat všechny)",
+  "ChŘ": "chybně řád rozvodnice / povodí / toku (jen 1. chyba → zkontrolovat všechny)",
+  "K/Ú": "kopec nebo údolí – doplnit u vrstevnice (popis, spádovka, kóta)",
+  "LB": "lépe barvy (se zdůvodněním)",
+  "LH": "lépe halo – větší rámování popisu vrstevnic / toků",
+  "LS": "lépe segmenty rozvodnice – konstantní délka čárek",
+  "LZP": "lépe zrovnat popis – sledovat tvar toku",
+  "NM": "položka legendy neodpovídá mapě",
+  "NZ": "nelze zkontrolovat řád – doplnit DIOŘ / rámu",
+  "PMR": "příliš malý rozdíl mezi liniemi / barvami",
+  "RP/PR": "rámeček pryč (legenda povodí)",
+  "RPVT": "rozvodnice pod vodní tok",
+  "S1R": "stačí jedno rameno řeky",
+  "ŠO": "špatně orientovaný popis",
+  "V": "všude – opravit tuto chybu všude",
+  "ZdxZá": "rozlišit základní × zdůrazněné vrstevnice",
+  "✓": "odškrtnuto / v pořádku (fajfka vyučujících)",
+  "?": "jiné – opiš text do poznámky"
+ },
+ "obecne": "",
+ "polozky": [
+  {
+   "c": 1,
+   "kod": "K/Ú",
+   "vsude": false,
+   "typ": "bod",
+   "poznamka": "spádovka má mířit směrem doleva nahoru",
+   "list_mm": [
+    [
+     26.75,
+     29.8
+    ]
+   ],
+   "mapa_mm": [
+    [
+     1.75,
+     4.8
+    ]
+   ],
+   "misto": "mapové pole"
+  },
+  {
+   "c": 2,
+   "kod": "ChP",
+   "vsude": false,
+   "typ": "bod",
+   "poznamka": "",
+   "list_mm": [
+    [
+     115.47,
+     37.77
+    ]
+   ],
+   "mapa_mm": [
+    [
+     90.47,
+     12.77
+    ]
+   ],
+   "misto": "mapové pole"
+  },
+  {
+   "c": 3,
+   "kod": "K/Ú",
+   "vsude": false,
+   "typ": "bod",
+   "poznamka": "",
+   "list_mm": [
+    [
+     129.48,
+     183.91
+    ]
+   ],
+   "mapa_mm": [
+    [
+     104.48,
+     158.91
+    ]
+   ],
+   "misto": "mapové pole"
+  },
+  {
+   "c": 4,
+   "kod": "K/Ú",
+   "vsude": false,
+   "typ": "bod",
+   "poznamka": "menší rozestup, 146... posunout víc nahoru",
+   "list_mm": [
+    [
+     173.98,
+     179.63
+    ]
+   ],
+   "mapa_mm": [
+    [
+     148.98,
+     154.63
+    ]
+   ],
+   "misto": "mapové pole"
+  },
+  {
+   "c": 5,
+   "kod": "?",
+   "vsude": false,
+   "typ": "oblast",
+   "poznamka": "lépe rozmístit, třeba doplňující informace ... posunout níže",
+   "list_mm": [
+    [
+     206.33,
+     35.58
+    ],
+    [
+     285.92,
+     172.53
+    ]
+   ],
+   "mapa_mm": [
+    [
+     181.33,
+     10.58
+    ],
+    [
+     260.92,
+     147.53
+    ]
+   ],
+   "misto": "pravý sloupec / mimo mapu"
+  },
+  {
+   "c": 6,
+   "kod": "?",
+   "vsude": false,
+   "typ": "oblast",
+   "poznamka": "menší",
+   "list_mm": [
+    [
+     242.06,
+     182.06
+    ],
+    [
+     288.51,
+     198.32
+    ]
+   ],
+   "mapa_mm": [
+    [
+     217.06,
+     157.06
+    ],
+    [
+     263.51,
+     173.32
+    ]
+   ],
+   "misto": "pravý sloupec / mimo mapu"
+  },
+  {
+   "c": 7,
+   "kod": "?",
+   "vsude": false,
+   "typ": "oblast",
+   "poznamka": "posunout víc doprav, tak aby nožička od \"1\" byla přesně nad koncem grafického prvku konce měřítka",
+   "list_mm": [
+    [
+     288.41,
+     115.03
+    ],
+    [
+     261.74,
+     108.79
+    ]
+   ],
+   "mapa_mm": [
+    [
+     263.41,
+     90.03
+    ],
+    [
+     236.74,
+     83.79
+    ]
+   ],
+   "misto": "pravý sloupec / mimo mapu"
+  },
+  {
+   "c": 8,
+   "kod": "LB",
+   "vsude": false,
+   "typ": "bod",
+   "poznamka": "LB pryč, posunout, novou mezi III a IV",
+   "list_mm": [
+    [
+     218.74,
+     48.42
+    ]
+   ],
+   "mapa_mm": [
+    [
+     193.74,
+     23.42
+    ]
+   ],
+   "misto": "pravý sloupec / mimo mapu"
+  },
+  {
+   "c": 9,
+   "kod": "?",
+   "vsude": false,
+   "typ": "oblast",
+   "poznamka": "menší písmo",
+   "list_mm": [
+    [
+     200.84,
+     121.49
+    ],
+    [
+     273.47,
+     108.67
+    ]
+   ],
+   "mapa_mm": [
+    [
+     175.84,
+     96.49
+    ],
+    [
+     248.47,
+     83.67
+    ]
+   ],
+   "misto": "pravý sloupec / mimo mapu"
+  }
+ ]
+}
